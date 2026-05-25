@@ -1,0 +1,23 @@
+{
+  "name": "crypto-bot-terminal",
+  "version": "1.0.0",
+  "description": "Crypto Trading Bot Terminal — Triple Confluence Scalper",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@phantom/browser-sdk": "^1.0.7",
+    "@phantom/react-sdk": "^1.0.7",
+    "@solana/web3.js": "^1.98.4",
+    "node-fetch": "^2.7.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.2.0",
+    "sharp": "^0.34.5",
+    "vite": "^5.0.0"
+  }
+}
