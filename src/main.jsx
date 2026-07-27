@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { Analytics } from "@vercel/analytics/react";
 import { PhantomProvider, darkTheme } from "@phantom/react-sdk";
 import { AddressType } from "@phantom/browser-sdk";
 import App from "./App.jsx";
@@ -29,6 +30,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <PhantomProvider config={phantomConfig} theme={darkTheme} appName="Crypto Bot Terminal">
       <App />
+      <Analytics />
     </PhantomProvider>
   </React.StrictMode>
 );

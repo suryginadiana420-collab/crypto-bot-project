@@ -11,6 +11,7 @@
     "@phantom/browser-sdk": "^1.0.7",
     "@phantom/react-sdk": "^1.0.7",
     "@solana/web3.js": "^1.98.4",
+    "@vercel/analytics": "^2.0.1",
     "node-fetch": "^2.7.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"

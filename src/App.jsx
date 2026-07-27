@@ -67,6 +67,17 @@ function currentMonthYearLabel() {
   return new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" }).toUpperCase();
 }
 
+const PALETTE = {
+  desktop: { g:"#00ff88", r:"#ff3b5c", y:"#ffe04d", c:"#4dfff3", dim:"#1a3030", mid:"#4a7070", bg:"#060e0e", panel:"#080f0f", brd:"#0d2020", tx:"#90c8b8" },
+  mobile:  { g:"#00ff88", r:"#ff5b7a", y:"#ffe96d", c:"#6dfff5", dim:"#2a4545", mid:"#7aa8a0", bg:"#060e0e", panel:"#0a1616", brd:"#152828", tx:"#b8e0d0" },
+};
+const CHART_PALETTE = {
+  desktop: { grid:"#0a1c1c", label:"#1e4545", axis:"#2a5555", scan:"0.13" },
+  mobile:  { grid:"#142a2a", label:"#3a6565", axis:"#4a7575", scan:"0.06" },
+};
+function themePalette(isMobile) { return isMobile ? PALETTE.mobile : PALETTE.desktop; }
+function chartPalette(isMobile) { return isMobile ? CHART_PALETTE.mobile : CHART_PALETTE.desktop; }
+
 // ── BINANCE LIVE DATA ──────────────────────────────────────
 // SOL uses SOLUSDC — matches our Jupiter DEX trading pair exactly
 const BINANCE_SYM={BTC:'BTCUSDT',ETH:'ETHUSDT',SOL:'SOLUSDC',XRP:'XRPUSDT',DOGE:'DOGEUSDT'};
@@ -363,14 +374,16 @@ async function fetchBalances(pubkey){
 }
 
 // ── ASCII TITLE ────────────────────────────────────────────
-function AsciiTitle(){
+function AsciiTitle({scale=1}){
   const lines=[" ██████╗██╗      █████╗ ██╗   ██╗██████╗ ███████╗    ██████╗  ██████╗ ████████╗","██╔════╝██║     ██╔══██╗██║   ██║██╔══██╗██╔════╝    ██╔══██╗██╔═══██╗╚══██╔══╝","██║     ██║     ███████║██║   ██║██║  ██║█████╗      ██████╔╝██║   ██║   ██║   ","██║     ██║     ██╔══██║██║   ██║██║  ██║██╔══╝      ██╔══██╗██║   ██║   ██║   ","╚██████╗███████╗██║  ██║╚██████╔╝██████╔╝███████╗    ██████╔╝╚██████╔╝   ██║   "," ╚═════╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚═════╝╚══════╝    ╚═════╝  ╚═════╝   ╚═╝   "];
-  const lH=9,H=lines.length*lH+4;
-  return(<svg width="100%" height={H} viewBox={`0 0 640 ${H}`} preserveAspectRatio="xMidYMid meet" style={{display:"block",maxWidth:"100%"}}><defs><filter id="gf"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>{lines.map((l,i)=><text key={i} x="50%" y={i*lH+lH} textAnchor="middle" fontFamily="'Courier New',monospace" fontSize="7.2" fill="#00ff88" filter="url(#gf)" style={{whiteSpace:"pre"}}>{l}</text>)}</svg>);
+  const fs=7.2*scale,lH=9*scale,H=lines.length*lH+4;
+  return(<svg width="100%" height={H} viewBox={`0 0 640 ${H}`} preserveAspectRatio="xMidYMid meet" style={{display:"block",maxWidth:"100%"}}><defs><filter id="gf"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>{lines.map((l,i)=><text key={i} x="50%" y={i*lH+lH} textAnchor="middle" fontFamily="'Courier New',monospace" fontSize={fs} fill="#00ff88" filter="url(#gf)" style={{whiteSpace:"pre"}}>{l}</text>)}</svg>);
 }
 
 // ── CHART PANEL ────────────────────────────────────────────
-function ChartPanel({candles,ind,position}){
+function ChartPanel({candles,ind,position,isMobile=false}){
+  const cp=chartPalette(isMobile);
+  const lblFs=isMobile?6.5:5.5,lblFsSm=isMobile?6:5;
   const ref=useRef(null);const[w,setW]=useState(0);
   useEffect(()=>{
     const el=ref.current;if(!el)return;
@@ -381,7 +394,7 @@ function ChartPanel({candles,ind,position}){
   },[]);
   // Всегда рендерим wrapper с ref — иначе ResizeObserver не получит ширину
   if(!candles?.length||!ind||w<10){
-    return (<div ref={ref} style={{width:"100%",height:320,display:"flex",alignItems:"center",justifyContent:"center",color:"#1e4545",fontSize:11}}>loading chart...</div>);
+    return (<div ref={ref} style={{width:"100%",height:320,display:"flex",alignItems:"center",justifyContent:"center",color:cp.label,fontSize:isMobile?12:11}}>loading chart...</div>);
   }
   try{
     const W=w,PL=52,PR=6,cW=W-PL-PR,CH=185,RH=52,MH=48,GAP=5,TOTAL=CH+GAP+RH+GAP+MH;
@@ -414,10 +427,10 @@ function ChartPanel({candles,ind,position}){
           </filter>
           {/* CRT scanline pattern */}
           <pattern id="scan" x="0" y="0" width="2" height="3" patternUnits="userSpaceOnUse">
-            <rect width="2" height="1" fill="rgba(0,0,0,0.13)"/>
+            <rect width="2" height="1" fill={`rgba(0,0,0,${cp.scan})`}/>
           </pattern>
         </defs>
-        {ticks.map((v,i)=><g key={i}><line x1={PL} y1={toYc(v)} x2={W-PR} y2={toYc(v)} stroke="#0a1c1c" strokeWidth="0.5"/><text x={PL-3} y={toYc(v)+3} fill="#1e4545" fontSize="5.5" textAnchor="end">{fT(v)}</text></g>)}
+        {ticks.map((v,i)=><g key={i}><line x1={PL} y1={toYc(v)} x2={W-PR} y2={toYc(v)} stroke={cp.grid} strokeWidth="0.5"/><text x={PL-3} y={toYc(v)+3} fill={cp.label} fontSize={lblFs} textAnchor="end">{fT(v)}</text></g>)}
         <path d={`${p2d(bbU)} ${[...bbL].reverse().map(p=>`L${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")} Z`} fill="#00ff880a"/>
         <path d={p2d(bbU)} fill="none" stroke="#00ff8828" strokeWidth="0.9"/>
         <path d={p2d(bbL)} fill="none" stroke="#00ff8828" strokeWidth="0.9"/>
@@ -426,8 +439,8 @@ function ChartPanel({candles,ind,position}){
         {position&&isFinite(position.sl)&&isFinite(position.tp)&&<>
           <line x1={PL} y1={toYc(position.sl)} x2={W-PR} y2={toYc(position.sl)} stroke="#ff3b5c" strokeWidth="0.9" strokeDasharray="5,3"/>
           <line x1={PL} y1={toYc(position.tp)} x2={W-PR} y2={toYc(position.tp)} stroke="#00ff88" strokeWidth="0.9" strokeDasharray="5,3"/>
-          <text x={W-PR-2} y={toYc(position.sl)-2} fill="#ff3b5c" fontSize="6" textAnchor="end">SL</text>
-          <text x={W-PR-2} y={toYc(position.tp)-2} fill="#00ff88" fontSize="6" textAnchor="end">TP</text>
+          <text x={W-PR-2} y={toYc(position.sl)-2} fill="#ff3b5c" fontSize={lblFsSm} textAnchor="end">SL</text>
+          <text x={W-PR-2} y={toYc(position.tp)-2} fill="#00ff88" fontSize={lblFsSm} textAnchor="end">TP</text>
         </>}
         {/* candles — lightweight analog style, no heavy filter */}
         {sl.map((c,i)=>{
@@ -445,17 +458,17 @@ function ChartPanel({candles,ind,position}){
         })}
         {/* CRT scanlines overlay */}
         <rect x={PL} y={0} width={cW} height={CH} fill="url(#scan)" style={{pointerEvents:"none"}}/>
-        <rect x={PL+2} y={PT} width={5} height={2.5} fill="#ffe04d" opacity="0.5"/><text x={PL+9} y={PT+2.5} fill="#ffe04d55" fontSize="5.5">EMA20</text>
-        <rect x={PL+37} y={PT} width={5} height={2.5} fill="#4dfff3" opacity="0.5"/><text x={PL+44} y={PT+2.5} fill="#4dfff355" fontSize="5.5">EMA50</text>
-        <rect x={PL+72} y={PT} width={5} height={2.5} fill="#00ff88" opacity="0.25"/><text x={PL+79} y={PT+2.5} fill="#00ff8850" fontSize="5.5">BB</text>
+        <rect x={PL+2} y={PT} width={5} height={2.5} fill="#ffe04d" opacity="0.5"/><text x={PL+9} y={PT+2.5} fill={isMobile?"#ffe04d99":"#ffe04d55"} fontSize={lblFs}>EMA20</text>
+        <rect x={PL+37} y={PT} width={5} height={2.5} fill="#4dfff3" opacity="0.5"/><text x={PL+44} y={PT+2.5} fill={isMobile?"#4dfff399":"#4dfff355"} fontSize={lblFs}>EMA50</text>
+        <rect x={PL+72} y={PT} width={5} height={2.5} fill="#00ff88" opacity="0.25"/><text x={PL+79} y={PT+2.5} fill={isMobile?"#00ff8899":"#00ff8850"} fontSize={lblFs}>BB</text>
         <line x1={0} y1={CH+GAP/2} x2={W} y2={CH+GAP/2} stroke="#0d2020" strokeWidth="1"/>
-        <text x={PL-3} y={RY0+8} fill="#2a5555" fontSize="5.5" textAnchor="end">RSI</text>
-        {[70,50,30].map(v=><g key={v}><line x1={PL} y1={toYr(v)} x2={W-PR} y2={toYr(v)} stroke={v===70?"#ff3b5c20":v===30?"#00ff8820":"#0a1c1c"} strokeWidth="0.6" strokeDasharray={v!==50?"3,2":undefined}/><text x={PL-3} y={toYr(v)+2} fill="#1e4545" fontSize="5" textAnchor="end">{v}</text></g>)}
+        <text x={PL-3} y={RY0+8} fill={cp.axis} fontSize={lblFs} textAnchor="end">RSI</text>
+        {[70,50,30].map(v=><g key={v}><line x1={PL} y1={toYr(v)} x2={W-PR} y2={toYr(v)} stroke={v===70?"#ff3b5c20":v===30?"#00ff8820":cp.grid} strokeWidth="0.6" strokeDasharray={v!==50?"3,2":undefined}/><text x={PL-3} y={toYr(v)+2} fill={cp.label} fontSize={lblFsSm} textAnchor="end">{v}</text></g>)}
         {rsiPts&&<path d={rsiPts} fill="none" stroke={rCol} strokeWidth="1.3"/>}
-        <text x={W-PR-2} y={toYr(lastR)-2} fill={rCol} fontSize="5.5" textAnchor="end">{lastR.toFixed(1)}</text>
+        <text x={W-PR-2} y={toYr(lastR)-2} fill={rCol} fontSize={lblFs} textAnchor="end">{lastR.toFixed(1)}</text>
         <line x1={0} y1={CH+GAP+RH+GAP/2} x2={W} y2={CH+GAP+RH+GAP/2} stroke="#0d2020" strokeWidth="1"/>
-        <text x={PL-3} y={MY0+8} fill="#2a5555" fontSize="5.5" textAnchor="end">MACD</text>
-        <line x1={PL} y1={MY0+mH/2} x2={W-PR} y2={MY0+mH/2} stroke="#0a1c1c" strokeWidth="0.7"/>
+        <text x={PL-3} y={MY0+8} fill={cp.axis} fontSize={lblFs} textAnchor="end">MACD</text>
+        <line x1={PL} y1={MY0+mH/2} x2={W-PR} y2={MY0+mH/2} stroke={cp.grid} strokeWidth="0.7"/>
         {hSl.map((v,i)=>{const bH=(Math.abs(v)/maxH)*(mH/2);return (<rect key={i} x={PL+(i/hSl.length)*cW} y={v>=0?MY0+mH/2-bH:MY0+mH/2} width={mBW} height={Math.max(bH,0.5)} fill={v>=0?"#00ff88":"#ff3b5c"} opacity="0.85" rx="0.5"/>);})}
       </svg>
     </div>);
@@ -468,7 +481,7 @@ function WalletModal({onClose,onPhantomConnect,onHotKeyConnect,phantomInstalled,
   const [pk,setPk]=useState("");
   const [loading,setLoading]=useState(false);
   const [err,setErr]=useState("");
-  const G={g:"#00ff88",r:"#ff3b5c",y:"#ffe04d",c:"#4dfff3",bg:"#060e0e",panel:"#0a1414",brd:"#0d2020",mid:"#4a7070"};
+  const G=themePalette(isMobile);
   const phantomReady=isMobile||phantomInstalled;
   const phantomBusy=loading||(!isMobile&&(phantomExtLoading||!phantomInstalled));
 
@@ -491,9 +504,9 @@ function WalletModal({onClose,onPhantomConnect,onHotKeyConnect,phantomInstalled,
       <div style={{background:"#060e0e",border:`1px solid ${G.g}22`,borderRadius:4,padding:20,maxWidth:380,width:"100%",fontFamily:"'Courier New',monospace",boxShadow:`0 0 40px rgba(0,255,136,0.08)`,position:"relative"}} onClick={e=>e.stopPropagation()}>
 
         {/* scanlines over content */}
-        <div style={{pointerEvents:"none",position:"absolute",inset:0,background:"repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.18) 2px,rgba(0,0,0,0.18) 3px)",zIndex:3,borderRadius:4}}/>
+        <div style={{pointerEvents:"none",position:"absolute",inset:0,background:isMobile?"repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.09) 2px,rgba(0,0,0,0.09) 3px)":"repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.18) 2px,rgba(0,0,0,0.18) 3px)",zIndex:3,borderRadius:4}}/>
         {/* vignette over content */}
-        <div style={{pointerEvents:"none",position:"absolute",inset:0,background:"radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,0.55) 100%)",zIndex:3,borderRadius:4}}/>
+        <div style={{pointerEvents:"none",position:"absolute",inset:0,background:isMobile?"radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,0.35) 100%)":"radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,0.55) 100%)",zIndex:3,borderRadius:4}}/>
         <div style={{position:"relative",zIndex:2,filter:"brightness(0.97) contrast(1.08)"}}>
           {/* header */}
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
@@ -1314,14 +1327,15 @@ Return JSON (all fields required):
     }
   },[anyWallet]); // eslint-disable-line
 
-  const G={g:"#00ff88",r:"#ff3b5c",y:"#ffe04d",c:"#4dfff3",dim:"#1a3030",mid:"#4a7070",bg:"#060e0e",panel:"#080f0f",brd:"#0d2020",tx:"#90c8b8"};
+  const G=themePalette(isMobile);
+  const mfs=(d,m)=>isMobile?m:d;
   const tagCol=t=>({WIN:G.g,LOSS:G.r,SIGNAL:G.y,CMD:G.c,ERR:G.r,PHANTOM:"#9945ff",HOTKEY:G.y,TX:G.g,SWAP:G.c,RPC:G.c,WARN:G.y})[t]||G.g;
   const tagGlow=t=>({WIN:"gw",LOSS:"gr",SIGNAL:"gy",TX:"gw",ERR:"gr",SWAP:"gc"})[t]||"";
 
-  if(!ready)return(<div style={{background:"#060e0e",minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",fontFamily:"'Courier New',monospace",color:"#00ff88",gap:16,paddingTop:"env(safe-area-inset-top)",paddingBottom:"env(safe-area-inset-bottom)"}}><AsciiTitle/><div style={{fontSize:11,color:"#4a7070",letterSpacing:3,animation:"pulse 1s infinite"}}>INITIALIZING ...</div><style>{`@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}`}</style></div>);
+  if(!ready)return(<div style={{background:"#060e0e",minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",fontFamily:"'Courier New',monospace",color:"#00ff88",gap:16,paddingTop:"env(safe-area-inset-top)",paddingBottom:"env(safe-area-inset-bottom)"}}><AsciiTitle scale={isMobile?1.12:1}/><div style={{fontSize:mfs(11,12),color:G.mid,letterSpacing:isMobile?2:3,animation:"pulse 1s infinite"}}>INITIALIZING ...</div><style>{`@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}`}</style></div>);
 
   return(
-    <div className="crt" style={{background:G.bg,minHeight:"100dvh",height:"100dvh",fontFamily:"'Courier New',monospace",color:G.g,fontSize:12,display:"flex",flexDirection:"column",maxWidth:"100vw",overflow:"hidden",boxSizing:"border-box"}}>
+    <div className={`crt${isMobile?" crt-mobile":""}`} style={{background:G.bg,minHeight:"100dvh",height:"100dvh",fontFamily:"'Courier New',monospace",color:G.g,fontSize:mfs(12,13),display:"flex",flexDirection:"column",maxWidth:"100vw",overflow:"hidden",boxSizing:"border-box"}}>
       <style>{`
         *{box-sizing:border-box}body{margin:0;background:#060e0e}
         ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#0d3030}
@@ -1339,6 +1353,14 @@ Return JSON (all fields required):
         .vignette{pointer-events:none;position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,0.72) 100%);z-index:997}
         @keyframes flicker{0%,100%{opacity:1}92%{opacity:0.97}95%{opacity:0.93}97%{opacity:0.98}}
         .crt{animation:flicker 6s infinite}
+        .crt-mobile{animation:none}
+        .crt-mobile .sl2{background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 3px)}
+        .crt-mobile .vignette{background:radial-gradient(ellipse at center,transparent 68%,rgba(0,0,0,0.38) 100%)}
+        .crt-mobile .sb2{background:linear-gradient(90deg,transparent,rgba(0,255,136,0.09),transparent)}
+        .crt-mobile .gw{text-shadow:0 0 8px #00ff88,0 0 22px #00ff8866}
+        .crt-mobile .gr{text-shadow:0 0 8px #ff5b7a,0 0 22px #ff5b7a66}
+        .crt-mobile .gy{text-shadow:0 0 8px #ffe96d,0 0 22px #ffe96d66}
+        .crt-mobile .gc{text-shadow:0 0 8px #6dfff5,0 0 22px #6dfff566}
         @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}.pulse{animation:pulse 1.2s infinite}
         @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
       `}</style>
@@ -1380,8 +1402,8 @@ Return JSON (all fields required):
 
       {/* HEADER */}
       <div style={{borderBottom:`1px solid ${G.brd}`,paddingTop:"max(10px, env(safe-area-inset-top))",paddingBottom:"8px",paddingLeft:"max(12px, env(safe-area-inset-left))",paddingRight:"max(12px, env(safe-area-inset-right))",background:G.panel,flexShrink:0}}>
-        <AsciiTitle/>
-        <div style={{textAlign:"center",color:G.mid,fontSize:"clamp(7px,1.8vw,9px)",letterSpacing:"clamp(1px,1.2vw,4px)",marginTop:2,whiteSpace:"nowrap",overflow:"hidden"}}>
+        <AsciiTitle scale={isMobile?1.12:1}/>
+        <div className="hdr-sub" style={{textAlign:"center",color:G.mid,fontSize:isMobile?"10px":"clamp(7px,1.8vw,9px)",letterSpacing:isMobile?2:"clamp(1px,1.2vw,4px)",marginTop:2,whiteSpace:"nowrap",overflow:"hidden"}}>
           {liveMode&&anyWallet?`— \u26A1\uFE0E LIVE TRADING \u00B7 JUPITER DEX \u00B7 SOLANA \u26A1\uFE0E —`:dataMode==='live'?`— \u26A1\uFE0E LIVE DATA \u00B7 BINANCE REAL-TIME \u26A1\uFE0E —`:`— REALISTIC SIMULATION · ${currentMonthYearLabel()} PRICES —`}
         </div>
 
@@ -1390,42 +1412,42 @@ Return JSON (all fields required):
 
           {/* Пара */}
           <div style={{position:"relative",flexShrink:0}}>
-            <div onClick={()=>{setShowMenu(m=>!m);setShowMoreTf(false);}} style={{background:"transparent",border:"none",padding:"4px 8px",fontSize:10,color:coin.color,cursor:"pointer",letterSpacing:1,display:"flex",gap:5,alignItems:"center"}}>
+            <div onClick={()=>{setShowMenu(m=>!m);setShowMoreTf(false);}} style={{background:"transparent",border:"none",padding:"4px 8px",fontSize:mfs(10,11),color:coin.color,cursor:"pointer",letterSpacing:isMobile?0.5:1,display:"flex",gap:5,alignItems:"center"}}>
               <span style={{width:6,height:6,borderRadius:"50%",background:coin.color,display:"inline-block",boxShadow:`0 0 6px ${coin.color}`,flexShrink:0}}/>
               {coin.label} <span style={{color:G.mid}}>▼</span>
             </div>
             {showMenu&&(<div style={{position:"absolute",top:"calc(100% + 4px)",left:0,background:"#0a1414",border:`1px solid ${G.brd}`,borderRadius:3,zIndex:20,minWidth:140}}>
-              {PAIRS.map(p=><div key={p} onClick={()=>{setPair(p);setShowMenu(false);}} style={{padding:"7px 12px",fontSize:10,color:p===pair?COINS[p].color:G.mid,cursor:"pointer",borderBottom:`1px solid ${G.brd}`,display:"flex",justifyContent:"space-between",gap:8}}>
-                <span>{COINS[p].label}</span><span style={{color:COINS[p].chg>=0?G.g:G.r,fontSize:9}}>{COINS[p].chg>=0?"+":""}{COINS[p].chg}%</span>
+              {PAIRS.map(p=><div key={p} onClick={()=>{setPair(p);setShowMenu(false);}} style={{padding:"7px 12px",fontSize:mfs(10,11),color:p===pair?COINS[p].color:G.mid,cursor:"pointer",borderBottom:`1px solid ${G.brd}`,display:"flex",justifyContent:"space-between",gap:8}}>
+                <span>{COINS[p].label}</span><span style={{color:COINS[p].chg>=0?G.g:G.r,fontSize:mfs(9,10)}}>{COINS[p].chg>=0?"+":""}{COINS[p].chg}%</span>
               </div>)}
             </div>)}
           </div>
 
           {/* Таймфреймы: первые 3 видны, остальные в "···" */}
           <div style={{display:"flex",gap:3,flexWrap:"nowrap",flexShrink:0,alignItems:"center"}}>
-            {INTERVALS.slice(0,2).map(iv=><div key={iv.label} onClick={()=>setIntv(iv)} style={{padding:"3px 6px",fontSize:10,color:intv.label===iv.label?G.g:G.mid,border:`1px solid ${intv.label===iv.label?G.g+"55":G.brd}`,borderRadius:3,cursor:"pointer",letterSpacing:1,whiteSpace:"nowrap"}}>{iv.label}</div>)}
+            {INTERVALS.slice(0,2).map(iv=><div key={iv.label} onClick={()=>setIntv(iv)} style={{padding:"3px 6px",fontSize:mfs(10,11),color:intv.label===iv.label?G.g:G.mid,border:`1px solid ${intv.label===iv.label?G.g+"55":G.brd}`,borderRadius:3,cursor:"pointer",letterSpacing:isMobile?0.5:1,whiteSpace:"nowrap"}}>{iv.label}</div>)}
             <div style={{position:"relative"}}>
-              <div onClick={()=>{setShowMoreTf(m=>!m);setShowMenu(false);}} style={{padding:"3px 6px",fontSize:10,cursor:"pointer",letterSpacing:0,whiteSpace:"nowrap",color:INTERVALS.slice(2).some(iv=>iv.label===intv.label)?G.g:G.mid,border:`1px solid ${INTERVALS.slice(2).some(iv=>iv.label===intv.label)?G.g+"55":G.brd}`,borderRadius:3}}>
+              <div onClick={()=>{setShowMoreTf(m=>!m);setShowMenu(false);}} style={{padding:"3px 6px",fontSize:mfs(10,11),cursor:"pointer",letterSpacing:0,whiteSpace:"nowrap",color:INTERVALS.slice(2).some(iv=>iv.label===intv.label)?G.g:G.mid,border:`1px solid ${INTERVALS.slice(2).some(iv=>iv.label===intv.label)?G.g+"55":G.brd}`,borderRadius:3}}>
                 {INTERVALS.slice(2).some(iv=>iv.label===intv.label)?intv.label+" ▼":"···"}
               </div>
               {showMoreTf&&(<div style={{position:"absolute",top:"calc(100% + 4px)",left:0,background:"#0a1414",border:`1px solid ${G.brd}`,borderRadius:3,zIndex:20,minWidth:70}}>
-                {INTERVALS.slice(2).map(iv=><div key={iv.label} onClick={()=>{setIntv(iv);setShowMoreTf(false);}} style={{padding:"7px 12px",fontSize:10,color:intv.label===iv.label?G.g:G.mid,cursor:"pointer",borderBottom:`1px solid ${G.brd}`,letterSpacing:1}}>{iv.label}</div>)}
+                {INTERVALS.slice(2).map(iv=><div key={iv.label} onClick={()=>{setIntv(iv);setShowMoreTf(false);}} style={{padding:"7px 12px",fontSize:mfs(10,11),color:intv.label===iv.label?G.g:G.mid,cursor:"pointer",borderBottom:`1px solid ${G.brd}`,letterSpacing:isMobile?0.5:1}}>{iv.label}</div>)}
               </div>)}
             </div>
           </div>
 
           {/* SIM / LIVE тоггл */}
           <div style={{display:"flex",gap:4,alignItems:"center",flexShrink:0}}>
-            {!anyWallet&&<div onClick={toggleDataMode} style={{padding:"3px 8px",fontSize:9,cursor:"pointer",letterSpacing:1,whiteSpace:"nowrap",color:dataMode==='live'?"#00ff88":"#ffe04d",border:`1px solid ${dataMode==='live'?"#00ff8844":"#ffe04d55"}`,borderRadius:3,background:dataMode==='live'?"rgba(0,255,136,0.06)":"rgba(255,224,77,0.06)",textShadow:dataMode==='live'?"none":"0 0 6px #ffe04d66",transition:"all 0.2s"}}>
+            {!anyWallet&&<div onClick={toggleDataMode} style={{padding:"3px 8px",fontSize:mfs(9,10),cursor:"pointer",letterSpacing:isMobile?0.5:1,whiteSpace:"nowrap",color:dataMode==='live'?"#00ff88":"#ffe04d",border:`1px solid ${dataMode==='live'?"#00ff8844":"#ffe04d55"}`,borderRadius:3,background:dataMode==='live'?"rgba(0,255,136,0.06)":"rgba(255,224,77,0.06)",textShadow:dataMode==='live'?"none":"0 0 6px #ffe04d66",transition:"all 0.2s"}}>
               {dataMode==='live'?"\u26A1\uFE0E LIVE":"\u25A3 SIM"}
             </div>}
-            {dataMode==='live'&&<span style={{fontSize:8,color:wsAge>10?G.r:wsAge>5?G.y:G.g,letterSpacing:0,whiteSpace:"nowrap"}}>{wsAge}s</span>}
+            {dataMode==='live'&&<span style={{fontSize:mfs(8,10),color:wsAge>10?G.r:wsAge>5?G.y:G.g,letterSpacing:0,whiteSpace:"nowrap"}}>{wsAge}s</span>}
           </div>
 
           {/* Wallet — иконка справа */}
           <div style={{marginLeft:"auto",display:"flex",gap:4,alignItems:"center",flexShrink:0}}>
-            {anyWallet&&liveMode&&<div onClick={()=>setLiveMode(false)} style={{fontSize:9,color:G.g,border:`1px solid ${G.g}44`,borderRadius:3,padding:"3px 6px",cursor:"pointer",letterSpacing:1,textShadow:`0 0 6px ${G.g}66`}}>{"\u26A1\uFE0E"}LIVE</div>}
-            {anyWallet&&!liveMode&&hasHotKey&&<div onClick={()=>setLiveMode(true)} style={{fontSize:9,color:"#ffe04d",border:"1px solid #ffe04d33",borderRadius:3,padding:"3px 6px",cursor:"pointer",letterSpacing:1}}>PAPER</div>}
+            {anyWallet&&liveMode&&<div onClick={()=>setLiveMode(false)} style={{fontSize:mfs(9,10),color:G.g,border:`1px solid ${G.g}44`,borderRadius:3,padding:"3px 6px",cursor:"pointer",letterSpacing:isMobile?0.5:1,textShadow:`0 0 6px ${G.g}66`}}>{"\u26A1\uFE0E"}LIVE</div>}
+            {anyWallet&&!liveMode&&hasHotKey&&<div onClick={()=>setLiveMode(true)} style={{fontSize:mfs(9,10),color:"#ffe04d",border:"1px solid #ffe04d33",borderRadius:3,padding:"3px 6px",cursor:"pointer",letterSpacing:isMobile?0.5:1}}>PAPER</div>}
             {/* Telegram connect button */}
             {tgChatId
               ?<div
@@ -1437,25 +1459,25 @@ Return JSON (all fields required):
                     localStorage.removeItem("tg_username");
                     localStorage.removeItem("tg_session_token");
                   }}
-                  style={{fontSize:9,color:"#29b6f6",border:"1px solid #29b6f633",borderRadius:3,padding:"3px 6px",letterSpacing:1,cursor:"pointer"}}>TG ✓</div>
-              :<div onClick={tgConnecting?null:connectTelegram} style={{fontSize:9,color:tgConnecting?"#ffe04d":"#29b6f6",border:`1px solid ${tgConnecting?"#ffe04d33":"#29b6f633"}`,borderRadius:3,padding:"3px 6px",letterSpacing:1,cursor:"pointer"}}>
+                  style={{fontSize:mfs(9,10),color:"#29b6f6",border:"1px solid #29b6f633",borderRadius:3,padding:"3px 6px",letterSpacing:isMobile?0.5:1,cursor:"pointer"}}>TG ✓</div>
+              :<div onClick={tgConnecting?null:connectTelegram} style={{fontSize:mfs(9,10),color:tgConnecting?"#ffe04d":"#29b6f6",border:`1px solid ${tgConnecting?"#ffe04d33":"#29b6f633"}`,borderRadius:3,padding:"3px 6px",letterSpacing:isMobile?0.5:1,cursor:"pointer"}}>
                 {tgConnecting?"TG...":"TG"}
               </div>
             }
             {!anyWallet
-              ?<button onClick={()=>setShowWalletModal(true)} style={{background:"transparent",border:"none",color:"#9945ff",padding:"5px 12px",fontFamily:"'Courier New',monospace",fontSize:10,letterSpacing:1,cursor:"pointer"}}>
+              ?<button onClick={()=>setShowWalletModal(true)} style={{background:"transparent",border:"none",color:"#9945ff",padding:"5px 12px",fontFamily:"'Courier New',monospace",fontSize:mfs(10,11),letterSpacing:isMobile?0.5:1,cursor:"pointer"}}>
                 Connect
               </button>
               :<div onClick={()=>setShowWalletModal(true)} style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer",background:"#00ff8810",border:"1px solid #00ff8830",borderRadius:4,padding:"4px 10px"}}>
-                {hasPhantom&&<span style={{color:"#9945ff",fontSize:10,display:"flex",alignItems:"center",gap:4}}><img src="/phantom.svg" alt="" style={{width:13,height:13,borderRadius:2,verticalAlign:"middle"}}/>{shortAddr(phantomPubkey)}</span>}
-                {hasHotKey&&<span style={{color:G.y,fontSize:10}}>{"\u26BF\uFE0E"} {shortAddr(hotKeyPubkey)}</span>}
+                {hasPhantom&&<span style={{color:"#9945ff",fontSize:mfs(10,11),display:"flex",alignItems:"center",gap:4}}><img src="/phantom.svg" alt="" style={{width:13,height:13,borderRadius:2,verticalAlign:"middle"}}/>{shortAddr(phantomPubkey)}</span>}
+                {hasHotKey&&<span style={{color:G.y,fontSize:mfs(10,11)}}>{"\u26BF\uFE0E"} {shortAddr(hotKeyPubkey)}</span>}
               </div>
             }
           </div>
         </div>
 
         {/* Статус-бар */}
-        <div style={{display:"flex",flexWrap:"wrap",gap:"4px 12px",marginTop:8,padding:"6px 0",borderTop:`1px solid ${G.brd}`,fontSize:"clamp(10px,2.8vw,12px)"}}>
+        <div style={{display:"flex",flexWrap:"wrap",gap:"4px 12px",marginTop:8,padding:"6px 0",borderTop:`1px solid ${G.brd}`,fontSize:isMobile?"12px":"clamp(10px,2.8vw,12px)"}}>
           {!anyWallet&&<span>SIM: <b className={pnlTotal>=0?"gw":"gr"} style={{color:pnlTotal>=0?G.g:G.r}}>${fd(simBalance)}</b><span style={{color:pnlTotal>=0?G.g:G.r,fontSize:"0.85em"}}> ({pnlTotal>=0?"+":""}{fd(pnlTotal)})</span></span>}
           {hasPhantom&&<span style={{color:"#9945ff"}}>SOL <b className="gp">{phantomBal.sol?.toFixed(3)}</b>{(phantomBal.usdc??0)>0?<span> · USDC <b className="gp">{(phantomBal.usdc).toFixed(2)}</b></span>:""}</span>}
           {hasHotKey&&<span style={{color:G.y}}>SOL <b className="gy">{hotKeyBal.sol?.toFixed(3)}</b>{(hotKeyBal.usdc??0)>0?<span> · USDC <b className="gy">{(hotKeyBal.usdc).toFixed(2)}</b></span>:""}</span>}
@@ -1464,7 +1486,7 @@ Return JSON (all fields required):
           <span style={{color:G.mid}}>|</span>
           <span><span style={{color:G.mid}}>{coin.label}: </span><b className={pch>=0?"gw":"gr"} style={{color:pch>=0?G.g:G.r}}>{fp(livePrice)}</b></span>
         </div>
-        <div style={{fontSize:9,color:G.mid,marginTop:2,display:"flex",gap:8,flexWrap:"wrap"}}>
+        <div style={{fontSize:mfs(9,11),color:G.mid,marginTop:2,display:"flex",gap:8,flexWrap:"wrap"}}>
           {(()=>{
             const t=liveTicker||simTicker||coin;
             const chg=t.chg??coin.chg;
@@ -1483,9 +1505,9 @@ Return JSON (all fields required):
       </div>
 
       {/* TABS */}
-      <div style={{display:"flex",borderBottom:`1px solid ${G.brd}`,background:G.panel,overflowX:"auto",flexShrink:0}}>
+      <div className="tab-bar" style={{display:"flex",borderBottom:`1px solid ${G.brd}`,background:G.panel,overflowX:"auto",flexShrink:0}}>
         {[["terminal","[TERMINAL]"],["chart","[CHART]"],["wallet","[WALLET]"],["positions","[TRADES]"],["stats","[STATS]"]].map(([t,label])=>(
-          <div key={t} onClick={()=>setTab(t)} style={{padding:"8px 10px",fontSize:"clamp(9px,2.3vw,11px)",letterSpacing:"clamp(1px,0.8vw,2px)",color:tab===t?G.g:G.mid,borderBottom:tab===t?`1px solid ${G.g}`:"1px solid transparent",cursor:"pointer",whiteSpace:"nowrap",flexShrink:0,textShadow:tab===t?"0 0 8px #00ff88,0 0 20px #00ff8844":"none"}}>
+          <div key={t} onClick={()=>setTab(t)} style={{padding:"8px 10px",fontSize:isMobile?"11px":"clamp(9px,2.3vw,11px)",letterSpacing:isMobile?1:"clamp(1px,0.8vw,2px)",color:tab===t?G.g:G.mid,borderBottom:tab===t?`1px solid ${G.g}`:"1px solid transparent",cursor:"pointer",whiteSpace:"nowrap",flexShrink:0,textShadow:tab===t?"0 0 8px #00ff88,0 0 20px #00ff8844":"none"}}>
             {label}{t==="wallet"&&anyWallet&&<span style={{color:G.g,marginLeft:3}}>●</span>}
           </div>
         ))}
@@ -1519,9 +1541,9 @@ Return JSON (all fields required):
               <span style={{color:posUnreal>=0?G.g:G.r,fontWeight:700}}> | {posUnreal>=0?"+":""}${fd(posUnreal)}</span>
             </div>}
             <div style={{height:1,background:G.brd,marginBottom:4}}/>
-            {log.map(e=><div key={e.id} style={{fontSize:11,lineHeight:1.7,display:"flex",gap:6,flexWrap:"wrap"}}>
-              <span style={{color:G.mid,fontSize:9,flexShrink:0}}>[{e.time}]</span>
-              <span className={tagGlow(e.tag)} style={{color:tagCol(e.tag),fontWeight:700,fontSize:10,flexShrink:0,minWidth:60}}>[{e.tag}]</span>
+            {log.map(e=><div key={e.id} style={{fontSize:mfs(11,12),lineHeight:1.7,display:"flex",gap:6,flexWrap:"wrap"}}>
+              <span style={{color:G.mid,fontSize:mfs(9,10),flexShrink:0}}>[{e.time}]</span>
+              <span className={tagGlow(e.tag)} style={{color:tagCol(e.tag),fontWeight:700,fontSize:mfs(10,11),flexShrink:0,minWidth:60}}>[{e.tag}]</span>
               <span className={tagGlow(e.tag)} style={{color:e.color||G.tx,wordBreak:"break-word"}}>{e.msg}</span>
             </div>)}
           </div>
@@ -1532,7 +1554,7 @@ Return JSON (all fields required):
       {tab==="chart"&&(
         <div style={{flex:1,overflowY:"auto",padding:"10px 12px",display:"flex",flexDirection:"column",gap:8}}>
           <div style={{fontSize:9,color:G.mid,letterSpacing:2}}>{coin.label} · {intv.label} · CANDLES · RSI · MACD</div>
-          <ChartPanel candles={candles} ind={ind} position={position}/>
+          <ChartPanel candles={candles} ind={ind} position={position} isMobile={isMobile}/>
           <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
             {[["RSI",rsiNow?.toFixed(1),rsiNow<35?G.g:rsiNow>65?G.r:G.mid],["MACD",histNow!=null?(histNow>0?"▲ "+Math.abs(histNow).toFixed(4):"▼ "+Math.abs(histNow).toFixed(4)):"—",histNow>0?G.g:G.r],["TREND",trendUp?"UP ▲":"DOWN ▼",trendUp?G.g:G.r],["24h",`${((liveTicker??simTicker)?.chg??coin.chg)>=0?"+":""}${((liveTicker??simTicker)?.chg??coin.chg).toFixed(2)}%`,((liveTicker??simTicker)?.chg??coin.chg)>=0?G.g:G.r]].map(([k,v,c])=>(
               <div key={k} style={{background:G.panel,border:`1px solid ${G.brd}`,borderRadius:3,padding:"5px 10px",fontSize:11}}>
@@ -1637,7 +1659,7 @@ Return JSON (all fields required):
           :trades.map(t=><div key={t.id} style={{padding:"8px 0",borderBottom:`1px solid ${G.brd}`,display:"flex",justifyContent:"space-between",gap:8}}>
             <div><span style={{color:t.dir==="long"?G.g:G.r,fontWeight:700}}>{t.dir==="long"?"▲":"▼"} {t.dir.toUpperCase()}</span>
               <div style={{color:G.mid,fontSize:10,marginTop:1}}>{t.time} · {t.reason}</div>
-              <div style={{color:"#1a3030",fontSize:10}}>{fp(t.entry)} → {fp(t.exit)}</div>
+              <div style={{color:G.dim,fontSize:mfs(10,11)}}>{fp(t.entry)} → {fp(t.exit)}</div>
             </div>
             <div style={{textAlign:"right",flexShrink:0}}>
               <div style={{color:t.pnl>=0?G.g:G.r,fontWeight:700,fontSize:13,textShadow:t.pnl>=0?"0 0 8px #00ff88":"0 0 8px #ff3b5c"}}>{t.pnl>=0?"+":""}${fd(Math.abs(t.pnl))}</div>
@@ -1714,24 +1736,24 @@ Return JSON (all fields required):
       {/* CONTROLS */}
       <div style={{borderTop:`1px solid ${G.brd}`,padding:"10px 12px",paddingBottom:"max(10px, env(safe-area-inset-bottom))",background:G.panel,flexShrink:0,display:"flex",gap:8,flexDirection:"column"}}>
         {dataMode==='sim'&&<div style={{display:"flex",gap:6,alignItems:"center"}}>
-          <span style={{color:G.mid,fontSize:9,letterSpacing:2,flexShrink:0}}>SPEED:</span>
-          {[1,5,10].map(s=><button key={s} onClick={()=>setSpeed(s)} style={{flex:1,background:speed===s?G.g+"22":"transparent",border:`1px solid ${speed===s?G.g+"88":G.brd}`,color:speed===s?G.g:G.mid,padding:"5px 0",fontFamily:"'Courier New',monospace",fontSize:10,letterSpacing:1,cursor:"pointer",borderRadius:2}}>x{s}</button>)}
-          <span style={{color:G.mid,fontSize:9,marginLeft:4,flexShrink:0}}>{speed===1?"1.5s":speed===5?"0.3s":"0.15s"}/candle</span>
+          <span style={{color:G.mid,fontSize:mfs(9,10),letterSpacing:isMobile?1:2,flexShrink:0}}>SPEED:</span>
+          {[1,5,10].map(s=><button key={s} onClick={()=>setSpeed(s)} style={{flex:1,background:speed===s?G.g+"22":"transparent",border:`1px solid ${speed===s?G.g+"88":G.brd}`,color:speed===s?G.g:G.mid,padding:"5px 0",fontFamily:"'Courier New',monospace",fontSize:mfs(10,11),letterSpacing:isMobile?0.5:1,cursor:"pointer",borderRadius:2}}>x{s}</button>)}
+          <span style={{color:G.mid,fontSize:mfs(9,10),marginLeft:4,flexShrink:0}}>{speed===1?"1.5s":speed===5?"0.3s":"0.15s"}/candle</span>
         </div>}
         <div style={{display:"flex",gap:6,alignItems:"center"}}>
-          <span style={{color:G.mid,fontSize:9,letterSpacing:2,flexShrink:0}}>TP EXIT:</span>
+          <span style={{color:G.mid,fontSize:mfs(9,10),letterSpacing:isMobile?1:2,flexShrink:0}}>TP EXIT:</span>
           {[0.75,0.82,0.88,0.94,1.0].map(r=>(
-            <button key={r} onClick={()=>setTpRatio(r)} style={{flex:1,background:tpRatio===r?G.y+"22":"transparent",border:`1px solid ${tpRatio===r?G.y+"88":G.brd}`,color:tpRatio===r?G.y:G.mid,padding:"5px 0",fontFamily:"'Courier New',monospace",fontSize:9,cursor:"pointer",borderRadius:2}}>
+            <button key={r} onClick={()=>setTpRatio(r)} style={{flex:1,background:tpRatio===r?G.y+"22":"transparent",border:`1px solid ${tpRatio===r?G.y+"88":G.brd}`,color:tpRatio===r?G.y:G.mid,padding:"5px 0",fontFamily:"'Courier New',monospace",fontSize:mfs(9,10),cursor:"pointer",borderRadius:2}}>
               {Math.round(r*100)}%
             </button>
           ))}
-          <span style={{color:G.mid,fontSize:9,marginLeft:2,flexShrink:0,whiteSpace:"nowrap"}}>of TP</span>
+          <span style={{color:G.mid,fontSize:mfs(9,10),marginLeft:2,flexShrink:0,whiteSpace:"nowrap"}}>of TP</span>
         </div>
         <div style={{display:"flex",gap:8}}>
-          <button onClick={()=>{if(!running){const cmd=`claudebot scan --sim ${pair}${liveMode?" --LIVE":""}`;const logMsg=liveMode?`\u26A1\uFE0E LIVE TRADING · ${hasHotKey?"auto-sign":"Phantom popups"} · ${tradePair.label} · $${tradeAmt}`:undefined;pushLog("CMD",cmd,"#4dfff3");if(logMsg)pushLog("LIVE",logMsg,"#ff3b5c");cooldownRef.current=0;}else pushLog("CMD","bot stop","#4dfff3");setRunning(r=>!r);}} style={{flex:2,background:"transparent",border:`1px solid ${running?G.r:G.g}`,color:running?G.r:G.g,padding:"10px 0",fontFamily:"'Courier New',monospace",fontSize:"clamp(10px,2.8vw,12px)",letterSpacing:2,cursor:"pointer",boxShadow:running?`0 0 12px ${G.r}33`:`0 0 12px ${G.g}33`}}>
+          <button onClick={()=>{if(!running){const cmd=`claudebot scan --sim ${pair}${liveMode?" --LIVE":""}`;const logMsg=liveMode?`\u26A1\uFE0E LIVE TRADING · ${hasHotKey?"auto-sign":"Phantom popups"} · ${tradePair.label} · $${tradeAmt}`:undefined;pushLog("CMD",cmd,"#4dfff3");if(logMsg)pushLog("LIVE",logMsg,"#ff3b5c");cooldownRef.current=0;}else pushLog("CMD","bot stop","#4dfff3");setRunning(r=>!r);}} style={{flex:2,background:"transparent",border:`1px solid ${running?G.r:G.g}`,color:running?G.r:G.g,padding:"10px 0",fontFamily:"'Courier New',monospace",fontSize:isMobile?"12px":"clamp(10px,2.8vw,12px)",letterSpacing:isMobile?1:2,cursor:"pointer",boxShadow:running?`0 0 12px ${G.r}33`:`0 0 12px ${G.g}33`}}>
             {running?"[ ■ STOP BOT ]":liveMode&&anyWallet?`[ \u25B6 START \u00B7 LIVE \u26A1\uFE0E ]`:"[ ▶ START BOT ]"}
           </button>
-          <button onClick={()=>{clearInterval(tickRef.current);setRunning(false);closeWS();setPosition(null);posRef.current=null;setTrades([]);trdRef.current=[];setSimBalance(cfg.deposit);balRef.current=cfg.deposit;cooldownRef.current=0;streakRef.current=0;minScoreRef.current=2;setMinScore(2);claudeRiskMultRef.current=1.0;setClaudeAdvice(null);logRef.current=[];setLog([]);const mode=dataModeRef.current;loadCandles(pair,intv,mode).then(()=>{if(mode==='live')connectWS(pair,intv);});pushLog("SYS","Session reset","#ffe04d");}} style={{flex:1,background:"transparent",border:`1px solid ${G.mid}`,color:G.mid,padding:"10px 0",fontFamily:"'Courier New',monospace",fontSize:"clamp(10px,2.8vw,12px)",letterSpacing:1,cursor:"pointer"}}>
+          <button onClick={()=>{clearInterval(tickRef.current);setRunning(false);closeWS();setPosition(null);posRef.current=null;setTrades([]);trdRef.current=[];setSimBalance(cfg.deposit);balRef.current=cfg.deposit;cooldownRef.current=0;streakRef.current=0;minScoreRef.current=2;setMinScore(2);claudeRiskMultRef.current=1.0;setClaudeAdvice(null);logRef.current=[];setLog([]);const mode=dataModeRef.current;loadCandles(pair,intv,mode).then(()=>{if(mode==='live')connectWS(pair,intv);});pushLog("SYS","Session reset","#ffe04d");}} style={{flex:1,background:"transparent",border:`1px solid ${G.mid}`,color:G.mid,padding:"10px 0",fontFamily:"'Courier New',monospace",fontSize:isMobile?"12px":"clamp(10px,2.8vw,12px)",letterSpacing:isMobile?0.5:1,cursor:"pointer"}}>
             [ RESET ]
           </button>
         </div>
