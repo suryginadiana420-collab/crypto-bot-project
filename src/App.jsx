@@ -63,6 +63,10 @@ const INTERVALS = [
   { label:"4h",  sec:14400, ns:1.0  },
 ];
 
+function currentMonthYearLabel() {
+  return new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" }).toUpperCase();
+}
+
 // ── BINANCE LIVE DATA ──────────────────────────────────────
 // SOL uses SOLUSDC — matches our Jupiter DEX trading pair exactly
 const BINANCE_SYM={BTC:'BTCUSDT',ETH:'ETHUSDT',SOL:'SOLUSDC',XRP:'XRPUSDT',DOGE:'DOGEUSDT'};
@@ -1378,7 +1382,7 @@ Return JSON (all fields required):
       <div style={{borderBottom:`1px solid ${G.brd}`,paddingTop:"max(10px, env(safe-area-inset-top))",paddingBottom:"8px",paddingLeft:"max(12px, env(safe-area-inset-left))",paddingRight:"max(12px, env(safe-area-inset-right))",background:G.panel,flexShrink:0}}>
         <AsciiTitle/>
         <div style={{textAlign:"center",color:G.mid,fontSize:"clamp(7px,1.8vw,9px)",letterSpacing:"clamp(1px,1.2vw,4px)",marginTop:2,whiteSpace:"nowrap",overflow:"hidden"}}>
-          {liveMode&&anyWallet?`— \u26A1\uFE0E LIVE TRADING \u00B7 JUPITER DEX \u00B7 SOLANA \u26A1\uFE0E —`:dataMode==='live'?`— \u26A1\uFE0E LIVE DATA \u00B7 BINANCE REAL-TIME \u26A1\uFE0E —`:"— REALISTIC SIMULATION · APRIL 2026 PRICES —"}
+          {liveMode&&anyWallet?`— \u26A1\uFE0E LIVE TRADING \u00B7 JUPITER DEX \u00B7 SOLANA \u26A1\uFE0E —`:dataMode==='live'?`— \u26A1\uFE0E LIVE DATA \u00B7 BINANCE REAL-TIME \u26A1\uFE0E —`:`— REALISTIC SIMULATION · ${currentMonthYearLabel()} PRICES —`}
         </div>
 
         {/* Пара + таймфрейм + Connect кнопка */}
